@@ -3,17 +3,42 @@
 // can't trust what it receives.
 
 import {
+  BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
   EMAIL_PATTERN,
   PASSWORD_MAX_LENGTH,
   PASSWORD_MIN_LENGTH,
+  POST_MAX_LENGTH,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
 } from '@/constants/limits';
-import type { RegisterRequest } from '@/types/api';
+import type { RegisterRequest, UpdateProfileRequest } from '@/types/api';
 
 export type FieldErrors<Field extends string> = Partial<Record<Field, string>>;
+
+/** What's wrong with a post's text, or null if it can be posted. */
+export function postTextError(text: string): string | null {
+  const trimmed = text.trim();
+  if (!trimmed) return 'Write something before posting';
+  if (trimmed.length > POST_MAX_LENGTH) return `Posts can be at most ${POST_MAX_LENGTH} characters`;
+  return null;
+}
+
+function displayNameError(displayName: string): string | null {
+  const trimmed = displayName.trim();
+  if (!trimmed) return 'Enter your name';
+  if (trimmed.length > DISPLAY_NAME_MAX_LENGTH) return `Name can be at most ${DISPLAY_NAME_MAX_LENGTH} characters`;
+  return null;
+}
+
+export function profileErrors(input: UpdateProfileRequest): FieldErrors<keyof UpdateProfileRequest> {
+  const errors: FieldErrors<keyof UpdateProfileRequest> = {};
+  const name = displayNameError(input.displayName);
+  if (name) errors.displayName = name;
+  if (input.bio.trim().length > BIO_MAX_LENGTH) errors.bio = `Bio can be at most ${BIO_MAX_LENGTH} characters`;
+  return errors;
+}
 
 /** What's wrong with a new password, or null if it's fine. */
 export function passwordError(password: string): string | null {
@@ -30,11 +55,8 @@ export function passwordError(password: string): string | null {
 export function registrationErrors(input: RegisterRequest): FieldErrors<keyof RegisterRequest> {
   const errors: FieldErrors<keyof RegisterRequest> = {};
 
-  const displayName = input.displayName.trim();
-  if (!displayName) errors.displayName = 'Enter your name';
-  else if (displayName.length > DISPLAY_NAME_MAX_LENGTH) {
-    errors.displayName = `Name can be at most ${DISPLAY_NAME_MAX_LENGTH} characters`;
-  }
+  const displayName = displayNameError(input.displayName);
+  if (displayName) errors.displayName = displayName;
 
   const username = input.username.trim().toLowerCase();
   if (!username) errors.username = 'Choose a username';

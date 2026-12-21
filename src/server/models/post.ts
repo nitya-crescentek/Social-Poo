@@ -1,6 +1,7 @@
-import { type InferSchemaType, Schema, model, models } from 'mongoose';
+import { type HydratedDocumentFromSchema, type InferSchemaType, Schema, model, models } from 'mongoose';
 
 import { POST_MAX_LENGTH } from '@/constants/limits';
+import type { PostView, PublicUser } from '@/types/api';
 
 const postSchema = new Schema(
   {
@@ -36,9 +37,20 @@ postSchema.index({ createdAt: -1, _id: -1 }); // home feed: everyone's posts
 postSchema.index({ author: 1, createdAt: -1, _id: -1 }); // profile: one user's posts
 
 export type Post = InferSchemaType<typeof postSchema>;
+export type PostDocument = HydratedDocumentFromSchema<typeof postSchema>;
 
 const compilePostModel = () => model('Post', postSchema);
 
 // Reuse the compiled model when the dev server reloads this file.
 export const PostModel =
   (models.Post as ReturnType<typeof compilePostModel> | undefined) ?? compilePostModel();
+
+/** A post as the API sends it, with its author's public profile. */
+export function toPostView(post: PostDocument, author: PublicUser): PostView {
+  return {
+    id: post._id.toString(),
+    text: post.text,
+    createdAt: post.createdAt.toISOString(),
+    author,
+  };
+}

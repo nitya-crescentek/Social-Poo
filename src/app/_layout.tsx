@@ -62,6 +62,8 @@ function RootNavigator({ fontsReady }: { fontsReady: boolean }) {
           and the router moves to the group that became available. */}
       <Stack.Protected guard={session !== null}>
         <Stack.Screen name="(app)" />
+        <Stack.Screen name="compose" options={{ presentation: 'modal' }} />
+        <Stack.Screen name="edit-profile" options={{ presentation: 'modal' }} />
       </Stack.Protected>
       <Stack.Protected guard={session === null}>
         <Stack.Screen name="(auth)" />

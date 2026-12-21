@@ -34,7 +34,13 @@ export function TextField({
     <View style={styles.field}>
       <Text style={styles.label}>{label}</Text>
 
-      <View style={[styles.box, focused && styles.boxFocused, error !== undefined && styles.boxError]}>
+      <View
+        style={[
+          styles.box,
+          inputProps.multiline && styles.boxMultiline,
+          focused && styles.boxFocused,
+          error !== undefined && styles.boxError,
+        ]}>
         {prefix ? (
           <Text aria-hidden style={styles.prefix}>
             {prefix}
@@ -47,7 +53,7 @@ export function TextField({
           placeholderTextColor={Colors.textSecondary}
           selectionColor={Colors.accent}
           cursorColor={Colors.accent}
-          style={styles.input}
+          style={[styles.input, inputProps.multiline && styles.inputMultiline]}
           onFocus={(event) => {
             setFocused(true);
             onFocus?.(event);
@@ -115,6 +121,12 @@ const styles = StyleSheet.create({
     borderColor: Colors.border,
     backgroundColor: Colors.backgroundElement,
   },
+  boxMultiline: {
+    height: undefined,
+    minHeight: 112,
+    alignItems: 'flex-start',
+    paddingVertical: 12,
+  },
   boxFocused: {
     borderColor: Colors.text,
   },
@@ -135,7 +147,15 @@ const styles = StyleSheet.create({
     fontSize: 17,
     color: Colors.text,
     // The field's own border shows focus; drop the browser's outline on top of it.
-    ...Platform.select({ web: { outlineWidth: 0 } }),
+    // Chrome draws its default `auto` outline whatever the width, so replace
+    // the style too: a solid outline 0 wide draws nothing.
+    ...Platform.select({ web: { outlineWidth: 0, outlineStyle: 'solid' } }),
+  },
+  inputMultiline: {
+    height: undefined,
+    minHeight: 88,
+    lineHeight: 24,
+    textAlignVertical: 'top',
   },
   message: {
     fontFamily: FontFamily.regular,

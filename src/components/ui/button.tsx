@@ -10,10 +10,20 @@ type ButtonProps = {
   disabled?: boolean;
   /** primary: the one main action on a screen. secondary: everything else. */
   variant?: 'primary' | 'secondary';
+  /** small: for headers and toolbars. */
+  size?: 'regular' | 'small';
 };
 
-export function Button({ title, onPress, loading = false, disabled = false, variant = 'primary' }: ButtonProps) {
+export function Button({
+  title,
+  onPress,
+  loading = false,
+  disabled = false,
+  variant = 'primary',
+  size = 'regular',
+}: ButtonProps) {
   const primary = variant === 'primary';
+  const small = size === 'small';
 
   return (
     <Pressable
@@ -25,6 +35,7 @@ export function Button({ title, onPress, loading = false, disabled = false, vari
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
+        small && styles.small,
         primary ? styles.primary : styles.secondary,
         pressed && styles.pressed,
         disabled && styles.disabled,
@@ -32,7 +43,9 @@ export function Button({ title, onPress, loading = false, disabled = false, vari
       {loading ? (
         <ActivityIndicator color={primary ? Colors.onAccent : Colors.text} />
       ) : (
-        <Text style={[styles.label, { color: primary ? Colors.onAccent : Colors.text }]}>{title}</Text>
+        <Text style={[styles.label, small && styles.smallLabel, { color: primary ? Colors.onAccent : Colors.text }]}>
+          {title}
+        </Text>
       )}
     </Pressable>
   );
@@ -45,6 +58,12 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  small: {
+    height: 38,
+    borderRadius: 19,
+    paddingHorizontal: 18,
+    minWidth: 72,
   },
   primary: {
     backgroundColor: Colors.accent,
@@ -63,5 +82,8 @@ const styles = StyleSheet.create({
   label: {
     fontFamily: FontFamily.semibold,
     fontSize: 17,
+  },
+  smallLabel: {
+    fontSize: 15,
   },
 });

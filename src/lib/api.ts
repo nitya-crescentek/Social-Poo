@@ -14,7 +14,9 @@ export class ApiError extends Error {
   }
 }
 
-type RequestOptions = {
+export type ApiPath = `/api/${string}`;
+
+export type RequestOptions = {
   method?: 'GET' | 'POST' | 'PATCH' | 'DELETE';
   body?: unknown;
   /** The logged-in user's token, sent as `Authorization: Bearer <token>`. */
@@ -29,7 +31,7 @@ type RequestOptions = {
  * the server lives: set `origin` on the expo-router plugin in app.json.
  */
 export async function apiRequest<T>(
-  path: `/api/${string}`,
+  path: ApiPath,
   { method = 'GET', body, token }: RequestOptions = {},
 ): Promise<T> {
   const headers: Record<string, string> = { Accept: 'application/json' };

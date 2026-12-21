@@ -1,13 +1,13 @@
 import { createContext, use, useEffect, useRef, useState, type ReactNode } from 'react';
 
-import { ApiError, apiRequest } from '@/lib/api';
+import { ApiError, apiRequest, type ApiPath, type RequestOptions } from '@/lib/api';
 import {
   clearStoredSession,
   readStoredSession,
   writeStoredSession,
   type StoredSession,
 } from '@/lib/session-storage';
-import type { AuthResponse, LoginRequest, MeResponse, RegisterRequest } from '@/types/api';
+import type { AuthResponse, LoginRequest, MeResponse, RegisterRequest, SessionUser } from '@/types/api';
 
 export type Session = StoredSession;
 
@@ -21,6 +21,13 @@ type SessionContextValue = {
   /** Throws an ApiError, with `fields` set, if any detail is invalid or taken. */
   register: (input: RegisterRequest) => Promise<void>;
   logOut: () => Promise<void>;
+  /** Replaces the logged-in user's details, for example after editing the profile. */
+  updateUser: (user: SessionUser) => Promise<void>;
+  /**
+   * Calls the API as the logged-in user. If the server says the login has
+   * expired, logs out (which returns to the login screen) and rethrows.
+   */
+  authRequest: <T>(path: ApiPath, options?: Omit<RequestOptions, 'token'>) => Promise<T>;
 };
 
 const SessionContext = createContext<SessionContextValue | null>(null);
@@ -81,6 +88,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     });
   }
 
+  async function logOut() {
+    changes.current += 1;
+    setState({ isLoading: false, session: null });
+    await clearStoredSession();
+  }
+
   const value: SessionContextValue = {
     session: state.session,
     isLoading: state.isLoading,
@@ -90,10 +103,19 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     async register(input) {
       await start(await apiRequest<AuthResponse>('/api/auth/register', { method: 'POST', body: input }));
     },
-    async logOut() {
-      changes.current += 1;
-      setState({ isLoading: false, session: null });
-      await clearStoredSession();
+    logOut,
+    async updateUser(user) {
+      if (state.session) await start({ token: state.session.token, user });
+    },
+    async authRequest(path, options = {}) {
+      const token = state.session?.token;
+      if (!token) throw new ApiError('Log in to do that.', 401);
+      try {
+        return await apiRequest(path, { ...options, token });
+      } catch (error) {
+        if (error instanceof ApiError && error.status === 401) await logOut();
+        throw error;
+      }
     },
   };
 
