@@ -12,20 +12,30 @@ type State = {
   error: string | null;
 };
 
-function postsPath(username: string, cursor?: string | null): ApiPath {
-  const query = cursor ? `?cursor=${encodeURIComponent(cursor)}` : '';
-  return `/api/users/${encodeURIComponent(username)}/posts${query}`;
+function withCursor(path: ApiPath, cursor: string | null): ApiPath {
+  return cursor ? `${path}?cursor=${encodeURIComponent(cursor)}` : path;
 }
 
 function messageOf(error: unknown): string {
   return error instanceof ApiError ? error.message : "Couldn't load posts. Try again.";
 }
 
-/**
- * One user's posts, newest first. A post written on the compose screen is put
- * at the top as soon as it is saved; pull to refresh fetches everything again.
- */
+/** Everyone's posts, newest first: the Feed tab. */
+export function useFeed() {
+  return usePostList('/api/posts');
+}
+
+/** One user's posts, newest first: their profile. */
 export function useUserPosts(username: string) {
+  return usePostList(`/api/users/${encodeURIComponent(username)}/posts`, username);
+}
+
+/**
+ * A newest-first list of posts from `path`, a page at a time. A post written
+ * on the compose screen is put at the top as soon as it is saved (only posts
+ * by `author`, when given); pull to refresh fetches everything again.
+ */
+function usePostList(path: ApiPath, author?: string) {
   const [state, setState] = useState<State>({ posts: [], nextCursor: null, status: 'loading', error: null });
   const [refreshing, setRefreshing] = useState(false);
   const [loadingMore, setLoadingMore] = useState(false);
@@ -38,7 +48,7 @@ export function useUserPosts(username: string) {
       const current = ++generation.current;
       if (showSpinner) setRefreshing(true);
       try {
-        const page = await apiRequest<PostPage>(postsPath(username));
+        const page = await apiRequest<PostPage>(path);
         if (current !== generation.current) return;
         setState({ posts: page.posts, nextCursor: page.nextCursor, status: 'ready', error: null });
       } catch (error) {
@@ -49,7 +59,7 @@ export function useUserPosts(username: string) {
         if (current === generation.current) setRefreshing(false);
       }
     },
-    [username],
+    [path],
   );
 
   // Loads on mount rather than on screen focus: after logging out and in as
@@ -61,11 +71,11 @@ export function useUserPosts(username: string) {
   useEffect(
     () =>
       onPostCreated((post) => {
-        if (post.author.username !== username) return;
+        if (author !== undefined && post.author.username !== author) return;
         // Older pages are fetched by cursor, so adding at the top keeps them valid.
         setState((s) => ({ ...s, posts: [post, ...s.posts.filter((p) => p.id !== post.id)] }));
       }),
-    [username],
+    [author],
   );
 
   async function loadMore() {
@@ -73,7 +83,7 @@ export function useUserPosts(username: string) {
     const current = generation.current;
     setLoadingMore(true);
     try {
-      const page = await apiRequest<PostPage>(postsPath(username, state.nextCursor));
+      const page = await apiRequest<PostPage>(withCursor(path, state.nextCursor));
       if (current !== generation.current) return;
       setState((s) => ({ ...s, posts: [...s.posts, ...page.posts], nextCursor: page.nextCursor }));
     } catch {

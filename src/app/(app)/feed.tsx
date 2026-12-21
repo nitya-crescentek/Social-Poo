@@ -1,180 +1,149 @@
-import { Image } from 'expo-image';
-import { SymbolView } from 'expo-symbols';
-import { Platform, Pressable, ScrollView, StyleSheet } from 'react-native';
+import { router } from 'expo-router';
+import { ActivityIndicator, FlatList, Platform, RefreshControl, StyleSheet, Text, View } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
-import { ExternalLink } from '@/components/external-link';
-import { ThemedText } from '@/components/themed-text';
-import { ThemedView } from '@/components/themed-view';
-import { Collapsible } from '@/components/ui/collapsible';
-import { WebBadge } from '@/components/web-badge';
-import { BottomTabInset, MaxContentWidth, Spacing } from '@/constants/theme';
-import { useTheme } from '@/hooks/use-theme';
+import { Button } from '@/components/ui/button';
+import { FeedCard, FeedCardGap } from '@/components/ui/feed-card';
+import { BottomTabInset, Colors, FontFamily, Spacing } from '@/constants/theme';
+import { useFeed } from '@/hooks/use-posts';
+import { useSession } from '@/hooks/use-session';
 
-export default function TabTwoScreen() {
-  const safeAreaInsets = useSafeAreaInsets();
-  const insets = {
-    ...safeAreaInsets,
-    bottom: safeAreaInsets.bottom + BottomTabInset + Spacing.three,
-  };
-  const theme = useTheme();
+// Everyone's posts, newest first. Pull to refresh; older posts load on scroll.
+export default function FeedScreen() {
+  const { session } = useSession();
+  const insets = useSafeAreaInsets();
+  const { posts, nextCursor, status, error, refreshing, loadingMore, refresh, retry, loadMore } = useFeed();
 
-  const contentPlatformStyle = Platform.select({
-    android: {
-      paddingTop: insets.top,
-      paddingLeft: insets.left,
-      paddingRight: insets.right,
-      paddingBottom: insets.bottom,
-    },
-    web: {
-      paddingTop: Spacing.six,
-      paddingBottom: Spacing.four,
-    },
-  });
+  // On web the tab bar floats over the top of the screen instead of sitting at the bottom.
+  const paddingTop = Platform.OS === 'web' ? Spacing.six + Spacing.four : insets.top + Spacing.three;
+  // Room for the bottom tab bar, so the last post isn't hidden behind it.
+  const bottomInset = insets.bottom + BottomTabInset + Spacing.four;
+  const me = session?.user;
 
   return (
-    <ScrollView
-      style={[styles.scrollView, { backgroundColor: theme.background }]}
-      contentInset={insets}
-      contentContainerStyle={[styles.contentContainer, contentPlatformStyle]}>
-      <ThemedView style={styles.container}>
-        <ThemedView style={styles.titleContainer}>
-          <ThemedText type="subtitle">Explore</ThemedText>
-          <ThemedText style={styles.centerText} themeColor="textSecondary">
-            This starter app includes example{'\n'}code to help you get started.
-          </ThemedText>
+    <View style={[styles.screen, { paddingTop }]}>
+      <View style={styles.headerRule}>
+        <View style={[styles.column, styles.header]}>
+          <Text role="heading" style={styles.title}>
+            Feed
+          </Text>
+          <Button title="New post" size="small" onPress={() => router.push('/compose')} />
+        </View>
+      </View>
 
-          <ExternalLink href="https://docs.expo.dev" asChild>
-            <Pressable style={({ pressed }) => pressed && styles.pressed}>
-              <ThemedView type="backgroundElement" style={styles.linkButton}>
-                <ThemedText type="link">Expo documentation</ThemedText>
-                <SymbolView
-                  tintColor={theme.text}
-                  name={{ ios: 'arrow.up.right.square', android: 'link', web: 'link' }}
-                  size={12}
-                />
-              </ThemedView>
-            </Pressable>
-          </ExternalLink>
-        </ThemedView>
-
-        <ThemedView style={styles.sectionsWrapper}>
-          <Collapsible title="File-based routing">
-            <ThemedText type="small">
-              This app has two screens: <ThemedText type="code">src/app/index.tsx</ThemedText> and{' '}
-              <ThemedText type="code">src/app/explore.tsx</ThemedText>
-            </ThemedText>
-            <ThemedText type="small">
-              The layout file in <ThemedText type="code">src/app/_layout.tsx</ThemedText> sets up
-              the tab navigator.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/router/introduction">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Android, iOS, and web support">
-            <ThemedView type="backgroundElement" style={styles.collapsibleContent}>
-              <ThemedText type="small">
-                You can open this project on Android, iOS, and the web. To open the web version,
-                press <ThemedText type="smallBold">w</ThemedText> in the terminal running this
-                project.
-              </ThemedText>
-              <Image
-                source={require('@/assets/images/tutorial-web.png')}
-                style={styles.imageTutorial}
-              />
-            </ThemedView>
-          </Collapsible>
-
-          <Collapsible title="Images">
-            <ThemedText type="small">
-              For static images, you can use the <ThemedText type="code">@2x</ThemedText> and{' '}
-              <ThemedText type="code">@3x</ThemedText> suffixes to provide files for different
-              screen densities.
-            </ThemedText>
-            <Image source={require('@/assets/images/react-logo.png')} style={styles.imageReact} />
-            <ExternalLink href="https://reactnative.dev/docs/images">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Light and dark mode components">
-            <ThemedText type="small">
-              This template has light and dark mode support. The{' '}
-              <ThemedText type="code">useColorScheme()</ThemedText> hook lets you inspect what the
-              user&apos;s current color scheme is, and so you can adjust UI colors accordingly.
-            </ThemedText>
-            <ExternalLink href="https://docs.expo.dev/develop/user-interface/color-themes/">
-              <ThemedText type="linkPrimary">Learn more</ThemedText>
-            </ExternalLink>
-          </Collapsible>
-
-          <Collapsible title="Animations">
-            <ThemedText type="small">
-              This template includes an example of an animated component. The{' '}
-              <ThemedText type="code">src/components/ui/collapsible.tsx</ThemedText> component uses
-              the powerful <ThemedText type="code">react-native-reanimated</ThemedText> library to
-              animate opening this hint.
-            </ThemedText>
-          </Collapsible>
-        </ThemedView>
-        {Platform.OS === 'web' && <WebBadge />}
-      </ThemedView>
-    </ScrollView>
+      <FlatList
+        data={posts}
+        keyExtractor={(post) => post.id}
+        renderItem={({ item }) => (
+          // Your own posts show your current name, even ones loaded before an edit.
+          <FeedCard post={item} author={me && item.author.id === me.id ? me : item.author} />
+        )}
+        ItemSeparatorComponent={FeedCardGap}
+        ListEmptyComponent={
+          status === 'loading' ? (
+            <ActivityIndicator color={Colors.textSecondary} style={styles.spinner} />
+          ) : status === 'error' ? (
+            <View style={styles.message}>
+              <Text style={styles.messageTitle}>{error}</Text>
+              <View style={styles.retry}>
+                <Button title="Try again" variant="secondary" size="small" onPress={retry} />
+              </View>
+            </View>
+          ) : (
+            <View style={styles.message}>
+              <Text style={styles.messageTitle}>Nothing here yet</Text>
+              <Text style={styles.messageBody}>Posts from everyone show up here, newest first.</Text>
+            </View>
+          )
+        }
+        ListFooterComponent={
+          loadingMore ? (
+            <ActivityIndicator color={Colors.textSecondary} style={styles.spinner} />
+          ) : posts.length > 0 && !nextCursor ? (
+            <Text style={styles.end}>You’re all caught up</Text>
+          ) : undefined
+        }
+        onEndReached={loadMore}
+        onEndReachedThreshold={0.5}
+        refreshControl={
+          <RefreshControl
+            refreshing={refreshing}
+            onRefresh={refresh}
+            tintColor={Colors.accent}
+            colors={[Colors.onAccent]}
+            progressBackgroundColor={Colors.accent}
+          />
+        }
+        style={styles.list}
+        contentContainerStyle={[styles.column, styles.content, { paddingBottom: bottomInset }]}
+      />
+    </View>
   );
 }
 
 const styles = StyleSheet.create({
-  scrollView: {
+  screen: {
+    flex: 1,
+    backgroundColor: Colors.background,
+  },
+  column: {
+    width: '100%',
+    maxWidth: 600,
+    alignSelf: 'center',
+    paddingHorizontal: Spacing.four,
+  },
+  headerRule: {
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: Colors.backgroundSelected,
+  },
+  header: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    gap: Spacing.three,
+    paddingBottom: Spacing.three,
+  },
+  title: {
+    fontFamily: FontFamily.bold,
+    fontSize: 32,
+    lineHeight: 38,
+    letterSpacing: -0.8,
+    color: Colors.text,
+  },
+  list: {
     flex: 1,
   },
-  contentContainer: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-  },
-  container: {
-    maxWidth: MaxContentWidth,
-    flexGrow: 1,
-  },
-  titleContainer: {
-    gap: Spacing.three,
-    alignItems: 'center',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.six,
-  },
-  centerText: {
-    textAlign: 'center',
-  },
-  pressed: {
-    opacity: 0.7,
-  },
-  linkButton: {
-    flexDirection: 'row',
-    paddingHorizontal: Spacing.four,
-    paddingVertical: Spacing.two,
-    borderRadius: Spacing.five,
-    justifyContent: 'center',
-    gap: Spacing.one,
-    alignItems: 'center',
-  },
-  sectionsWrapper: {
-    gap: Spacing.five,
-    paddingHorizontal: Spacing.four,
+  content: {
     paddingTop: Spacing.three,
   },
-  collapsibleContent: {
-    alignItems: 'center',
+  spinner: {
+    marginVertical: Spacing.five,
   },
-  imageTutorial: {
-    width: '100%',
-    aspectRatio: 296 / 171,
-    borderRadius: Spacing.three,
-    marginTop: Spacing.two,
+  message: {
+    marginTop: Spacing.five,
+    gap: Spacing.one,
   },
-  imageReact: {
-    width: 100,
-    height: 100,
-    alignSelf: 'center',
+  messageTitle: {
+    fontFamily: FontFamily.semibold,
+    fontSize: 17,
+    lineHeight: 24,
+    color: Colors.text,
+  },
+  messageBody: {
+    fontFamily: FontFamily.regular,
+    fontSize: 15,
+    lineHeight: 22,
+    color: Colors.textSecondary,
+  },
+  retry: {
+    marginTop: Spacing.three,
+    alignItems: 'flex-start',
+  },
+  end: {
+    marginVertical: Spacing.five,
+    textAlign: 'center',
+    fontFamily: FontFamily.regular,
+    fontSize: 14,
+    color: Colors.textSecondary,
   },
 });

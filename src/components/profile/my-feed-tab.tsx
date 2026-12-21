@@ -4,7 +4,7 @@ import { ActivityIndicator, FlatList, RefreshControl, StyleSheet, Text, View } f
 import { PostItem, PostSeparator } from '@/components/post-item';
 import { Button } from '@/components/ui/button';
 import { Colors, FontFamily, Spacing } from '@/constants/theme';
-import { useUserPosts } from '@/hooks/use-user-posts';
+import { useUserPosts } from '@/hooks/use-posts';
 import type { PublicUser } from '@/types/api';
 
 /** The profile's "My feed" tab: an Add post button, then the user's posts, newest first. */
