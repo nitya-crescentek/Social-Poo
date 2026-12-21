@@ -7,3 +7,13 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/* The app is dark only. This also darkens browser form controls and autofill. */
+:root {
+  color-scheme: dark;
+}
+
+html,
+body {
+  background-color: #121219;
+}

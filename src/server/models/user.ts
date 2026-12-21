@@ -1,14 +1,15 @@
-import { type InferSchemaType, type Model, Schema, model, models } from 'mongoose';
+import { type HydratedDocumentFromSchema, type InferSchemaType, Schema, model, models } from 'mongoose';
 
 import {
   BIO_MAX_LENGTH,
   DISPLAY_NAME_MAX_LENGTH,
+  EMAIL_MAX_LENGTH,
+  EMAIL_PATTERN,
   USERNAME_MAX_LENGTH,
   USERNAME_MIN_LENGTH,
   USERNAME_PATTERN,
 } from '@/constants/limits';
-
-const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
+import type { PublicUser, SessionUser } from '@/types/api';
 
 const userSchema = new Schema(
   {
@@ -30,7 +31,7 @@ const userSchema = new Schema(
       unique: true,
       trim: true,
       lowercase: true,
-      maxlength: [254, 'Email is too long'],
+      maxlength: [EMAIL_MAX_LENGTH, 'Email is too long'],
       match: [EMAIL_PATTERN, 'Enter a valid email address'],
     },
     // A bcrypt hash, never the password itself. Left out of query results
@@ -71,6 +72,26 @@ const userSchema = new Schema(
 );
 
 export type User = InferSchemaType<typeof userSchema>;
+export type UserDocument = HydratedDocumentFromSchema<typeof userSchema>;
+
+const compileUserModel = () => model('User', userSchema);
 
 // Reuse the compiled model when the dev server reloads this file.
-export const UserModel = (models.User as Model<User> | undefined) ?? model('User', userSchema);
+export const UserModel =
+  (models.User as ReturnType<typeof compileUserModel> | undefined) ?? compileUserModel();
+
+/** The profile anyone can see. */
+export function toPublicUser(user: UserDocument): PublicUser {
+  return {
+    id: user._id.toString(),
+    username: user.username,
+    displayName: user.displayName,
+    bio: user.bio ?? '',
+    createdAt: user.createdAt.toISOString(),
+  };
+}
+
+/** The account as its owner sees it, including private details like email. */
+export function toSessionUser(user: UserDocument): SessionUser {
+  return { ...toPublicUser(user), email: user.email };
+}

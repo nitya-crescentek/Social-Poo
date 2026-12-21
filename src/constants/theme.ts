@@ -1,30 +1,42 @@
-/**
- * Below are the colors that are used in the app. The colors are defined in the light and dark mode.
- * There are many other ways to style your app. For example, [Nativewind](https://www.nativewind.dev/), [Tamagui](https://tamagui.dev/), [unistyles](https://unistyl.es/), etc.
- */
-
 import '@/global.css';
 
 import { Platform } from 'react-native';
 
+// The app is dark only (app.json sets userInterfaceStyle to "dark").
+//
+// Ink and paper: a blue-black background with warm off-white text. Highlighter
+// yellow is kept for what should catch the eye on a screen: the text cursor,
+// the main action, and selected text.
 export const Colors = {
-  light: {
-    text: '#000000',
-    background: '#ffffff',
-    backgroundElement: '#F0F0F3',
-    backgroundSelected: '#E0E1E6',
-    textSecondary: '#60646C',
-  },
-  dark: {
-    text: '#ffffff',
-    background: '#000000',
-    backgroundElement: '#212225',
-    backgroundSelected: '#2E3135',
-    textSecondary: '#B0B4BA',
-  },
+  /** Ink. Screen background. */
+  background: '#121219',
+  /** Raised surfaces: text fields, tab indicator. */
+  backgroundElement: '#1C1C26',
+  backgroundSelected: '#272734',
+  /** Field outlines. 3:1 against the background, so fields stay visible. */
+  border: '#63637A',
+  /** Paper. Primary text. */
+  text: '#F2F0EA',
+  textSecondary: '#9A99A8',
+  /** Highlighter. The single accent. */
+  accent: '#FFD447',
+  /** Text and icons placed on the accent. */
+  onAccent: '#121219',
+  danger: '#FF8A80',
 } as const;
 
-export type ThemeColor = keyof typeof Colors.light & keyof typeof Colors.dark;
+export type ThemeColor = keyof typeof Colors;
+
+/**
+ * Schibsted Grotesk, loaded in src/app/_layout.tsx. Android treats each weight
+ * as its own family, so choose a weight by fontFamily rather than fontWeight.
+ */
+export const FontFamily = {
+  regular: 'SchibstedGrotesk_400Regular',
+  medium: 'SchibstedGrotesk_500Medium',
+  semibold: 'SchibstedGrotesk_600SemiBold',
+  bold: 'SchibstedGrotesk_700Bold',
+} as const;
 
 export const Fonts = Platform.select({
   ios: {

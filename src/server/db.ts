@@ -5,25 +5,25 @@ import mongoose from 'mongoose';
 
 import { serverEnv } from './env';
 
-type MongooseCache = { promise: Promise<typeof mongoose> | null };
-
-// The dev server re-runs API route modules on every edit. Keeping the pending
-// connection on globalThis lets those reloads reuse one connection pool
-// instead of opening a new one each time.
-const globalWithCache = globalThis as typeof globalThis & { __mongoose?: MongooseCache };
-const cache = (globalWithCache.__mongoose ??= { promise: null });
+// Expo bundles each API route separately, so each route has its own copy of
+// mongoose and of this module. The cache must belong to that copy: sharing one
+// connection through globalThis would hand a route a connection made by a
+// different mongoose, leaving its own unconnected and every query waiting forever.
+let connection: Promise<typeof mongoose> | null = null;
 
 /** Connects once and reuses the connection. Await it at the top of every API route that touches the database. */
 export async function connectToDatabase(): Promise<typeof mongoose> {
-  cache.promise ??= mongoose
+  connection ??= mongoose
     .connect(serverEnv.mongodbUri, {
       dbName: serverEnv.mongodbDbName,
       serverSelectionTimeoutMS: 10_000,
+      // Every route keeps its own pool, so keep each one small.
+      maxPoolSize: 10,
     })
     .catch((error: unknown) => {
       // Forget the failed attempt so the next request retries.
-      cache.promise = null;
+      connection = null;
       throw error;
     });
-  return cache.promise;
+  return connection;
 }

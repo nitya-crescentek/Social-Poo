@@ -1,4 +1,4 @@
-import { type InferSchemaType, type Model, Schema, model, models } from 'mongoose';
+import { type InferSchemaType, Schema, model, models } from 'mongoose';
 
 import { POST_MAX_LENGTH } from '@/constants/limits';
 
@@ -37,5 +37,8 @@ postSchema.index({ author: 1, createdAt: -1, _id: -1 }); // profile: one user's 
 
 export type Post = InferSchemaType<typeof postSchema>;
 
+const compilePostModel = () => model('Post', postSchema);
+
 // Reuse the compiled model when the dev server reloads this file.
-export const PostModel = (models.Post as Model<Post> | undefined) ?? model('Post', postSchema);
+export const PostModel =
+  (models.Post as ReturnType<typeof compilePostModel> | undefined) ?? compilePostModel();
